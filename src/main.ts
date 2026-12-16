@@ -22,7 +22,10 @@ import {
   type StyleSettings,
   type SubtitleSettings,
 } from './render.ts';
+import { initThemeSwitch } from './theme.ts';
 import { verifyScene, type ScanResult } from './verify.ts';
+import '@fontsource-variable/inter/wght.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
 
 function byId<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -34,12 +37,10 @@ const select = (id: string) => byId<HTMLSelectElement>(id);
 
 const controls = {
   text: byId<HTMLTextAreaElement>('text'),
-  ecl: select('ecl'),
   minVersion: input('minVersion'),
   subtitle: input('subtitle'),
   subtitleSize: input('subtitleSize'),
   subtitleColor: input('subtitleColor'),
-  subtitleWeight: select('subtitleWeight'),
   logoText: input('logoText'),
   logoFile: input('logoFile'),
   logoColor: input('logoColor'),
@@ -53,12 +54,10 @@ const controls = {
   lightDotSize: input('lightDotSize'),
   darkColor: input('darkColor'),
   lightColor: input('lightColor'),
-  moduleShape: select('moduleShape'),
   moduleSize: input('moduleSize'),
   logoModuleSize: input('logoModuleSize'),
   tint: input('tint'),
   protectFinders: input('protectFinders'),
-  finderShape: select('finderShape'),
   margin: input('margin'),
   keepContrast: input('keepContrast'),
   minContrast: input('minContrast'),
@@ -66,19 +65,22 @@ const controls = {
 };
 
 const ui = {
-  panel: document.querySelector<HTMLElement>('.panel')!,
+  workspace: document.querySelector<HTMLElement>('.workspace')!,
   preview: byId<HTMLCanvasElement>('preview'),
   previewWrap: byId('previewWrap'),
+  previewCard: byId('previewCard'),
   meta: byId('meta'),
   scan: byId('scan'),
   messages: byId<HTMLUListElement>('messages'),
   dropzone: byId('dropzone'),
   logoThumb: byId<HTMLImageElement>('logoThumb'),
   logoName: byId('logoName'),
-  finderShapeField: byId('finderShapeField'),
+  finderShapeField: byId<HTMLFieldSetElement>('finderShapeField'),
+  positionOut: byId<HTMLOutputElement>('positionOut'),
   downloadPng: byId<HTMLButtonElement>('downloadPng'),
   downloadSvg: byId<HTMLButtonElement>('downloadSvg'),
   copyPng: byId<HTMLButtonElement>('copyPng'),
+  copyLabel: byId('copyLabel'),
   exportHint: byId('exportHint'),
   minVersionOut: byId<HTMLOutputElement>('minVersionOut'),
   densityHint: byId('densityHint'),
@@ -86,10 +88,9 @@ const ui = {
 };
 
 const percent = (v: number) => `${v}%`;
+const signedPercent = (v: number) => `${v > 0 ? '+' : ''}${v}%`;
 const sliderFormats: [HTMLInputElement, (v: number) => string][] = [
   [controls.scale, percent],
-  [controls.offsetX, (v) => (v === 0 ? 'centered' : `${v > 0 ? '+' : ''}${v}%`)],
-  [controls.offsetY, (v) => (v === 0 ? 'centered' : `${v > 0 ? '+' : ''}${v}%`)],
   [controls.threshold, percent],
   [controls.lightDotSize, percent],
   [controls.subtitleSize, percent],
@@ -97,7 +98,7 @@ const sliderFormats: [HTMLInputElement, (v: number) => string][] = [
   [controls.logoModuleSize, percent],
   [controls.tint, (v) => (v === 0 ? 'off' : `${v}%`)],
   [controls.margin, (v) => `${v} module${v === 1 ? '' : 's'}`],
-  [controls.minContrast, (v) => `${(v / 10).toFixed(1)}:1`],
+  [controls.minContrast, (v) => `${(v / 10).toFixed(1)} : 1`],
 ];
 const colorInputs = [controls.logoColor, controls.darkColor, controls.lightColor, controls.subtitleColor];
 
@@ -149,14 +150,14 @@ function readStyle(): StyleSettings {
   return {
     darkColor: controls.darkColor.value,
     lightColor: controls.lightColor.value,
-    moduleShape: controls.moduleShape.value as ModuleShape,
+    moduleShape: checkedValue('moduleShape') as ModuleShape,
     moduleSize: controls.moduleSize.valueAsNumber / 100,
     logoModuleSize: controls.logoModuleSize.valueAsNumber / 100,
     lightTint: controls.tint.valueAsNumber / 100,
     logoStyle: currentLogoStyle(),
     lightDotSize: controls.lightDotSize.valueAsNumber / 100,
     protectFinders: controls.protectFinders.checked,
-    finderShape: controls.finderShape.value as ModuleShape,
+    finderShape: checkedValue('finderShape') as ModuleShape,
     margin: controls.margin.valueAsNumber,
     keepContrast: controls.keepContrast.checked,
     minContrast: controls.minContrast.valueAsNumber / 10,
@@ -168,7 +169,7 @@ function readSubtitle(): SubtitleSettings {
     text: controls.subtitle.value,
     size: controls.subtitleSize.valueAsNumber / 100,
     color: controls.subtitleColor.value,
-    weight: Number(controls.subtitleWeight.value),
+    weight: Number(checkedValue('subtitleWeight')),
   };
 }
 
@@ -214,15 +215,26 @@ function syncControls(kind: LogoKind) {
     node.hidden = !(node.dataset.logoStyles ?? '').split(' ').includes(logoStyle);
   }
   controls.logoColor.disabled = kind === 'image' && !controls.recolor.checked;
-  controls.finderShape.disabled = !controls.protectFinders.checked;
-  ui.finderShapeField.classList.toggle('is-disabled', !controls.protectFinders.checked);
+  ui.finderShapeField.disabled = !controls.protectFinders.checked;
   controls.minContrast.disabled = !controls.keepContrast.checked;
   ui.subtitleOptions.hidden = controls.subtitle.value.trim() === '';
   for (const [slider, format] of sliderFormats) {
     const output = document.querySelector<HTMLOutputElement>(`output[for="${slider.id}"]`);
     if (output) output.textContent = format(slider.valueAsNumber);
   }
+  const x = controls.offsetX.valueAsNumber;
+  const y = controls.offsetY.valueAsNumber;
+  ui.positionOut.textContent = x === 0 && y === 0 ? 'Centered' : `X ${signedPercent(x)} · Y ${signedPercent(y)}`;
   for (const color of colorInputs) byId(`${color.id}Out`).textContent = color.value;
+  for (const slider of document.querySelectorAll<HTMLInputElement>('input[type="range"]')) paintSlider(slider);
+}
+
+/** Range inputs have no cross-browser "filled" track part, so the fill comes from a gradient stop. */
+function paintSlider(slider: HTMLInputElement) {
+  const min = Number(slider.min);
+  const span = Number(slider.max) - min;
+  const share = span > 0 ? (slider.valueAsNumber - min) / span : 0;
+  slider.style.setProperty('--p', `${(share * 100).toFixed(2)}%`);
 }
 
 function showMessages() {
@@ -262,10 +274,18 @@ function showFailure(text: string) {
   showMessages();
 }
 
+/** The preview never grows past this width, so large screens keep a calm, card-sized code. */
+const PREVIEW_MAX_WIDTH = 600;
+
 function drawPreview(current: Scene, matrix: QrMatrix, logo: LogoSettings, margin: number) {
   const wrap = ui.previewWrap;
-  const maxWidth = Math.max(160, Math.min(wrap.clientWidth, 720));
-  const maxHeight = Math.max(160, wrap.clientHeight);
+  const card = ui.previewCard;
+  const cardStyle = getComputedStyle(card);
+  const padX = parseFloat(cardStyle.paddingLeft) + parseFloat(cardStyle.paddingRight);
+  const padY = parseFloat(cardStyle.paddingTop) + parseFloat(cardStyle.paddingBottom);
+  card.style.background = current.background;
+  const maxWidth = Math.max(160, Math.min(wrap.clientWidth - padX, PREVIEW_MAX_WIDTH));
+  const maxHeight = Math.max(160, wrap.clientHeight - padY);
   const dpr = window.devicePixelRatio || 1;
   const modulePixels = Math.max(
     1,
@@ -291,7 +311,7 @@ function drawPreview(current: Scene, matrix: QrMatrix, logo: LogoSettings, margi
     ctx.save();
     ctx.setLineDash([6 * dpr, 5 * dpr]);
     ctx.lineWidth = dpr;
-    ctx.strokeStyle = 'rgb(79 70 229 / 0.85)';
+    ctx.strokeStyle = 'rgb(61 123 255 / 0.9)';
     ctx.strokeRect(x, y, box.size, box.size);
     ctx.restore();
   }
@@ -308,7 +328,7 @@ function render() {
   }
   let matrix: QrMatrix;
   try {
-    matrix = getMatrix(text, controls.ecl.value as ErrorCorrection, requestedVersion);
+    matrix = getMatrix(text, checkedValue('ecl') as ErrorCorrection, requestedVersion);
   } catch (error) {
     const message = errorMessage(error);
     showFailure(
@@ -355,11 +375,11 @@ function render() {
   drawPreview(scene, matrix, logo, style.margin);
   ui.preview.classList.remove('stale');
   ui.meta.textContent =
-    `Version ${matrix.version} · ${matrix.size}×${matrix.size} modules` +
-    (sample ? ` · ${scene.logoModules} in logo colors` : '');
+    `Version ${matrix.version} · ${matrix.size} × ${matrix.size} modules` +
+    (sample ? ` · ${scene.logoModules.toLocaleString('en-US')} in logo colors` : '');
   const exportScale = exportModulePixels(scene);
   ui.exportHint.textContent =
-    `PNG is ${Math.round(scene.width * exportScale)}×${Math.round(scene.height * exportScale)} px ` +
+    `PNG is ${Math.round(scene.width * exportScale)} × ${Math.round(scene.height * exportScale)} px, ` +
     `so every module covers whole pixels. SVG scales to any size.`;
   setExportEnabled(true);
   scheduleVerify(scene, text);
@@ -370,11 +390,10 @@ function showDensity(matrix: QrMatrix) {
   controls.minVersion.min = String(matrix.minimalVersion);
   controls.minVersion.value = String(matrix.version);
   const smallest = matrix.version === matrix.minimalVersion;
-  ui.minVersionOut.textContent = `${matrix.size}×${matrix.size}${smallest ? ' · smallest' : ''}`;
+  ui.minVersionOut.textContent = `${matrix.size} × ${matrix.size}${smallest ? ' · smallest' : ''}`;
+  paintSlider(controls.minVersion);
   const printCm = ((matrix.size + 2 * controls.margin.valueAsNumber) * PRINT_MM_PER_MODULE) / 10;
-  ui.densityHint.textContent =
-    `More modules draw the logo in finer detail but need a larger print. ` +
-    `At this density, print it at least ${printCm.toFixed(1)} cm wide.`;
+  ui.densityHint.textContent = `Finer logo detail, larger print. Print it at least ${printCm.toFixed(1)} cm wide.`;
 }
 
 let frame = 0;
@@ -406,7 +425,7 @@ function showScanResult(result: ScanResult) {
   switch (result.status) {
     case 'ok': {
       const headroom = result.headroom === null ? null : Math.round(result.headroom * 100);
-      setScanChip('ok', headroom === null ? '✓ Scans' : `✓ Scans · ${headroom}% headroom`);
+      setScanChip('ok', headroom === null ? 'Scans' : `Scans · ${headroom}% headroom`);
       scanMessage =
         result.headroom !== null && result.headroom < LOW_HEADROOM
           ? {
@@ -417,14 +436,14 @@ function showScanResult(result: ScanResult) {
       break;
     }
     case 'unreadable':
-      setScanChip('bad', '✕ Does not scan');
+      setScanChip('bad', 'Does not scan');
       scanMessage = {
         kind: 'warning',
         text: 'The test decoder could not read this code. Raise the contrast, use a smaller logo or less tint, or keep the corner markers.',
       };
       break;
     case 'mismatch':
-      setScanChip('bad', '✕ Reads wrong');
+      setScanChip('bad', 'Reads wrong');
       scanMessage = { kind: 'warning', text: `The test decoder read different content: "${result.decoded}".` };
       break;
   }
@@ -479,11 +498,11 @@ function download(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-function flashButton(button: HTMLButtonElement, label: string) {
-  const original = button.dataset.label ?? button.textContent ?? '';
-  button.dataset.label = original;
-  button.textContent = label;
-  setTimeout(() => (button.textContent = original), 1400);
+function flashLabel(label: HTMLElement, text: string) {
+  const original = label.dataset.label ?? label.textContent ?? '';
+  label.dataset.label = original;
+  label.textContent = text;
+  setTimeout(() => (label.textContent = original), 1400);
 }
 
 function reportExportError(action: string, error: unknown) {
@@ -515,7 +534,7 @@ ui.copyPng.addEventListener('click', async () => {
     }
     // Safari only keeps the user gesture if the blob is handed over as a pending promise.
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': canvasToPng(renderExportCanvas(scene)) })]);
-    flashButton(ui.copyPng, 'Copied');
+    flashLabel(ui.copyLabel, 'Copied');
   } catch (error) {
     reportExportError('Copying the image', error);
   }
@@ -577,7 +596,9 @@ window.addEventListener('paste', (event) => {
   void useLogoFile(file);
 });
 
-ui.panel.addEventListener('input', scheduleRender);
-ui.panel.addEventListener('change', scheduleRender);
+initThemeSwitch(document.querySelectorAll<HTMLInputElement>('input[name="theme"]'));
+ui.workspace.addEventListener('input', scheduleRender);
+ui.workspace.addEventListener('change', scheduleRender);
+controls.pngSize.addEventListener('change', scheduleRender);
 new ResizeObserver(scheduleRedraw).observe(ui.previewWrap);
 render();

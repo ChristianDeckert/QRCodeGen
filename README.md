@@ -1,7 +1,8 @@
 # Logo QR
 
 A browser-based QR code generator that lays a logo over the code and paints every module under the
-logo in the logo's color. Everything runs client-side; nothing is uploaded.
+logo in the logo's color. Everything runs client-side; nothing is uploaded. Fonts and the scan
+decoder are bundled, so the page makes no outside requests.
 
 ```sh
 npm install
@@ -31,6 +32,8 @@ npm run build      # type-check + production bundle in dist/
   Each design is decoded with ZXing as you edit, and the result shows how much error correction is
   left.
 - **Export:** PNG (whole pixels per module), SVG (one path per color), or copy to clipboard.
+- **Themes:** Auto follows the system's light or dark setting; Dark and Bright pin one. The choice is
+  remembered in the browser.
 
 ## How it works
 
@@ -42,6 +45,7 @@ npm run build      # type-check + production bundle in dist/
 | `src/color.ts` | WCAG luminance and contrast, plus hue-preserving darken/lighten to a target ratio. |
 | `src/verify.ts` | Renders the scene and decodes it with [`zxing-wasm`](https://www.npmjs.com/package/zxing-wasm). The WASM file is bundled, not fetched from a CDN. |
 | `src/main.ts` | UI wiring, caching, preview, and export. |
+| `src/theme.ts` | Auto/Dark/Bright switch. Colors are `light-dark()` tokens in `src/style.css`, so Auto needs no script. |
 
 The corner markers are drawn in the module color by default. Keeping them dark is the most reliable
 way to stay scannable with large or light logos.

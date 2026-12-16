@@ -6,307 +6,417 @@
     <title>Logo QR · QR codes colored by your logo</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8'%3E%3Crect width='8' height='8' rx='1.5' fill='%23fff'/%3E%3Cpath d='M1 1h2v2H1zM5 1h2v2H5zM1 5h2v2H1zM5 5h1v1H5zM6 6h1v1H6z' fill='%23111'/%3E%3Ccircle cx='4' cy='4' r='1.1' fill='%23e0312b'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%230b0c0e'/%3E%3Cg fill='none' stroke='%23fafafb' stroke-width='2.2'%3E%3Crect x='8' y='8' width='8' height='8' rx='2.5'/%3E%3Crect x='20' y='8' width='8' height='8' rx='2.5'/%3E%3Crect x='8' y='20' width='8' height='8' rx='2.5'/%3E%3C/g%3E%3Cpath transform='translate(19.5 20.2) scale(9)' fill='%23e0312b' d='M.5 .95C.2 .72 0 .52 0 .3C0 .13 .13 .02 .28 .02C.38 .02 .46 .08 .5 .17C.54 .08 .62 .02 .72 .02C.87 .02 1 .13 1 .3C1 .52 .8 .72 .5 .95Z'/%3E%3C/svg%3E"
     />
+    <script>
+      // Runs before first paint so a saved theme never flashes the other one. Key must match src/theme.ts.
+      try {
+        const saved = localStorage.getItem('logo-qr-theme');
+        if (saved === 'dark' || saved === 'bright') document.documentElement.dataset.theme = saved;
+      } catch (error) {
+        console.warn('The saved theme could not be read, so the theme follows the system.', error);
+      }
+    </script>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div class="app">
-      <aside class="panel">
-        <header class="brand">
-          <h1>Logo QR</h1>
-          <p>Lay a logo over a QR code. Every module under the logo takes on its color.</p>
-        </header>
-
-        <section class="group" aria-labelledby="h-content">
-          <h2 id="h-content">Content</h2>
-          <label class="field">
-            <span class="label">Text or URL</span>
-            <textarea id="text" rows="3" spellcheck="false">https://example.com</textarea>
-          </label>
-          <label class="field inline">
-            <span class="label">Error correction</span>
-            <select id="ecl">
-              <option value="L">Low · 7%</option>
-              <option value="M">Medium · 15%</option>
-              <option value="Q">Quartile · 25%</option>
-              <option value="H" selected>High · 30%</option>
-            </select>
-          </label>
-          <div class="slider">
-            <div class="slider-head">
-              <label for="minVersion">Module density</label><output id="minVersionOut" for="minVersion"></output>
-            </div>
-            <input type="range" id="minVersion" min="1" max="40" value="1" />
-            <p class="hint" id="densityHint"></p>
+      <header class="topbar">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+            <rect class="mark-tile" width="36" height="36" rx="10" />
+            <g class="mark-finders">
+              <rect x="8" y="8" width="8" height="8" rx="2.5" />
+              <rect x="20" y="8" width="8" height="8" rx="2.5" />
+              <rect x="8" y="20" width="8" height="8" rx="2.5" />
+            </g>
+            <path
+              class="mark-heart"
+              transform="translate(19.5 20.2) scale(9)"
+              d="M.5 .95C.2 .72 0 .52 0 .3C0 .13 .13 .02 .28 .02C.38 .02 .46 .08 .5 .17C.54 .08 .62 .02 .72 .02C.87 .02 1 .13 1 .3C1 .52 .8 .72 .5 .95Z"
+            />
+          </svg>
+          <div>
+            <h1>Logo QR</h1>
+            <p>QR codes in your logo's colors</p>
           </div>
-        </section>
-
-        <section class="group" aria-labelledby="h-subtitle">
-          <h2 id="h-subtitle">Subtitle</h2>
-          <label class="field">
-            <span class="label">Text below the code <span class="optional">optional</span></span>
-            <input id="subtitle" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Scan to visit our site" />
-          </label>
-          <div class="subtitle-options" id="subtitleOptions" hidden>
-            <div class="slider">
-              <div class="slider-head">
-                <label for="subtitleSize">Size</label><output id="subtitleSizeOut" for="subtitleSize"></output>
-              </div>
-              <input type="range" id="subtitleSize" min="4" max="16" value="6" />
-            </div>
-            <div class="color-pair">
-              <label class="color-field">
-                <input type="color" id="subtitleColor" value="#000000" />
-                <span class="color-text"><span class="label">Color</span><code id="subtitleColorOut"></code></span>
-              </label>
-              <label class="field">
-                <span class="label sr-only">Weight</span>
-                <select id="subtitleWeight" aria-label="Subtitle weight">
-                  <option value="400">Regular</option>
-                  <option value="600" selected>Semibold</option>
-                  <option value="800">Bold</option>
-                </select>
-              </label>
-            </div>
-          </div>
-        </section>
-
-        <section class="group" aria-labelledby="h-logo">
-          <h2 id="h-logo">Logo</h2>
-          <div class="segmented" role="radiogroup" aria-label="Logo source">
-            <label title="Circle">
-              <input type="radio" name="kind" value="circle" checked />
+        </div>
+        <div class="actions">
+          <div class="segmented theme" role="radiogroup" aria-label="Theme" style="--cols: 3">
+            <label title="Follow the system setting">
+              <input type="radio" name="theme" value="auto" checked />
               <span>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" /></svg>
-                Circle
-              </span>
-            </label>
-            <label title="Ring">
-              <input type="radio" name="kind" value="ring" />
-              <span>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <circle cx="10" cy="10" r="5.6" fill="none" stroke="currentColor" stroke-width="2.8" />
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="8" cy="8" r="5.75" />
+                  <path d="M8 2.25a5.75 5.75 0 0 1 0 11.5z" fill="currentColor" stroke="none" />
                 </svg>
-                Ring
+                Auto
               </span>
-            </label>
-            <label title="Heart">
-              <input type="radio" name="kind" value="heart" />
-              <span>
-                <svg viewBox="-0.17 -0.17 1.34 1.34" aria-hidden="true">
-                  <path
-                    d="M.5 .95C.2 .72 0 .52 0 .3C0 .13 .13 .02 .28 .02C.38 .02 .46 .08 .5 .17C.54 .08 .62 .02 .72 .02C.87 .02 1 .13 1 .3C1 .52 .8 .72 .5 .95Z"
-                  />
-                </svg>
-                Heart
-              </span>
-            </label>
-            <label title="Star">
-              <input type="radio" name="kind" value="star" />
-              <span>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M10 2.4l2.3 5.3 5.8.5-4.4 3.8 1.3 5.6L10 14.7l-5 2.9 1.3-5.6-4.4-3.8 5.8-.5z" />
-                </svg>
-                Star
-              </span>
-            </label>
-            <label title="Text or emoji">
-              <input type="radio" name="kind" value="text" />
-              <span><b class="glyph" aria-hidden="true">Aa</b>Text</span>
-            </label>
-            <label title="Upload an image">
-              <input type="radio" name="kind" value="image" />
-              <span>
-                <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
-                  <rect x="2.5" y="4" width="15" height="12" rx="2" />
-                  <circle cx="7.2" cy="8.4" r="1.4" fill="currentColor" stroke="none" />
-                  <path d="M3.5 15l4.3-4.3 3 3 2.2-2.2 3.5 3.5" stroke-linejoin="round" />
-                </svg>
-                Image
-              </span>
-            </label>
-          </div>
-
-          <label class="field" data-kinds="text">
-            <span class="label">Text or emoji</span>
-            <input id="logoText" type="text" value="A" maxlength="16" autocomplete="off" />
-          </label>
-
-          <div class="dropzone" id="dropzone" data-kinds="image">
-            <input id="logoFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" />
-            <img id="logoThumb" alt="" hidden />
-            <div class="dropzone-text">
-              <strong id="logoName">Drop a logo, paste it, or click to upload</strong>
-              <span>PNG with transparency or SVG works best</span>
-            </div>
-          </div>
-
-          <label class="color-field">
-            <input type="color" id="logoColor" value="#e0312b" />
-            <span class="color-text"><span class="label">Logo color</span><code id="logoColorOut"></code></span>
-          </label>
-          <label class="check" data-kinds="image">
-            <input type="checkbox" id="recolor" />
-            <span>Use the logo color instead of the logo's own colors</span>
-          </label>
-          <label class="check" data-kinds="image">
-            <input type="checkbox" id="ignoreWhite" checked />
-            <span>Treat white as transparent</span>
-          </label>
-
-          <div class="segmented two" role="radiogroup" aria-label="Logo style">
-            <label>
-              <input type="radio" name="logoStyle" value="dots" checked />
-              <span>Colored modules</span>
             </label>
             <label>
-              <input type="radio" name="logoStyle" value="fill" />
-              <span>Solid fill</span>
+              <input type="radio" name="theme" value="dark" />
+              <span>
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+                  <path d="M13.25 9.6A5.5 5.5 0 0 1 6.4 2.75a5.5 5.5 0 1 0 6.85 6.85z" />
+                </svg>
+                Dark
+              </span>
+            </label>
+            <label>
+              <input type="radio" name="theme" value="bright" />
+              <span>
+                <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <circle cx="8" cy="8" r="2.75" />
+                  <path d="M8 1.5v1.25M8 13.25v1.25M1.5 8h1.25M13.25 8h1.25M3.4 3.4l.9.9M11.7 11.7l.9.9M3.4 12.6l.9-.9M11.7 4.3l.9-.9" />
+                </svg>
+                Bright
+              </span>
             </label>
           </div>
-          <p class="hint" data-logo-styles="dots">Only the dark modules under the logo change color.</p>
-          <p class="hint" data-logo-styles="fill">
-            The whole logo area takes the logo color. Light modules keep a light dot in their center, which is
-            where scanners read them, so the logo stands out without adding errors.
-          </p>
-          <div class="slider" data-logo-styles="fill">
-            <div class="slider-head">
-              <label for="lightDotSize">Light dot size</label><output id="lightDotSizeOut" for="lightDotSize"></output>
-            </div>
-            <input type="range" id="lightDotSize" min="25" max="80" value="45" />
-          </div>
-
-          <div class="slider">
-            <div class="slider-head"><label for="scale">Size</label><output id="scaleOut" for="scale"></output></div>
-            <input type="range" id="scale" min="10" max="120" value="60" />
-          </div>
-          <div class="slider-pair">
-            <div class="slider">
-              <div class="slider-head">
-                <label for="offsetX">Horizontal</label><output id="offsetXOut" for="offsetX"></output>
-              </div>
-              <input type="range" id="offsetX" min="-50" max="50" value="0" />
-            </div>
-            <div class="slider">
-              <div class="slider-head">
-                <label for="offsetY">Vertical</label><output id="offsetYOut" for="offsetY"></output>
-              </div>
-              <input type="range" id="offsetY" min="-50" max="50" value="0" />
-            </div>
-          </div>
-          <div class="slider">
-            <div class="slider-head">
-              <label for="threshold">Edge coverage</label><output id="thresholdOut" for="threshold"></output>
-            </div>
-            <input type="range" id="threshold" min="5" max="100" value="50" />
-            <p class="hint">How much of a module the logo must cover to color it. Lower makes the shape bolder.</p>
-          </div>
-          <label class="check">
-            <input type="checkbox" id="overlay" />
-            <span>Show logo outline in preview</span>
-          </label>
-        </section>
-
-        <section class="group" aria-labelledby="h-modules">
-          <h2 id="h-modules">Modules</h2>
-          <div class="color-pair">
-            <label class="color-field">
-              <input type="color" id="darkColor" value="#000000" />
-              <span class="color-text"><span class="label">Modules</span><code id="darkColorOut"></code></span>
-            </label>
-            <label class="color-field">
-              <input type="color" id="lightColor" value="#ffffff" />
-              <span class="color-text"><span class="label">Background</span><code id="lightColorOut"></code></span>
-            </label>
-          </div>
-          <label class="field inline">
-            <span class="label">Shape</span>
-            <select id="moduleShape">
-              <option value="square">Square</option>
-              <option value="rounded">Rounded</option>
-              <option value="dot" selected>Dot</option>
-            </select>
-          </label>
-          <div class="slider-pair">
-            <div class="slider">
-              <div class="slider-head">
-                <label for="moduleSize">Size</label><output id="moduleSizeOut" for="moduleSize"></output>
-              </div>
-              <input type="range" id="moduleSize" min="40" max="100" value="90" />
-            </div>
-            <div class="slider" data-logo-styles="dots">
-              <div class="slider-head">
-                <label for="logoModuleSize">Under logo</label><output id="logoModuleSizeOut" for="logoModuleSize"></output>
-              </div>
-              <input type="range" id="logoModuleSize" min="40" max="100" value="90" />
-            </div>
-          </div>
-          <div class="slider" data-logo-styles="dots">
-            <div class="slider-head">
-              <label for="tint">Tint background under logo</label><output id="tintOut" for="tint"></output>
-            </div>
-            <input type="range" id="tint" min="0" max="60" value="0" />
-          </div>
-          <label class="check">
-            <input type="checkbox" id="protectFinders" checked />
-            <span>Keep corner markers in the module color</span>
-          </label>
-          <label class="field inline" id="finderShapeField">
-            <span class="label">Corner markers</span>
-            <select id="finderShape">
-              <option value="square">Square</option>
-              <option value="rounded" selected>Rounded</option>
-              <option value="dot">Circle</option>
-            </select>
-          </label>
-          <div class="slider">
-            <div class="slider-head"><label for="margin">Quiet zone</label><output id="marginOut" for="margin"></output></div>
-            <input type="range" id="margin" min="0" max="8" value="4" />
-          </div>
-        </section>
-
-        <section class="group" aria-labelledby="h-scan">
-          <h2 id="h-scan">Scannability</h2>
-          <label class="check">
-            <input type="checkbox" id="keepContrast" checked />
-            <span>Darken logo colors that are too light to scan</span>
-          </label>
-          <div class="slider">
-            <div class="slider-head">
-              <label for="minContrast">Minimum contrast</label><output id="minContrastOut" for="minContrast"></output>
-            </div>
-            <input type="range" id="minContrast" min="15" max="70" value="30" />
-            <p class="hint">Applies to logo colors and tints. The module and background colors you pick stay as they are.</p>
-          </div>
-        </section>
-      </aside>
-
-      <main class="stage">
-        <div class="preview-wrap" id="previewWrap">
-          <canvas id="preview" role="img" aria-label="QR code preview"></canvas>
-        </div>
-        <div class="status">
-          <span id="meta" class="meta"></span>
-          <span id="scan" class="chip" aria-live="polite" title="Decoded with ZXing. Headroom is the share of error correction the decoder did not need.">Checking…</span>
-        </div>
-        <ul id="messages" class="messages" aria-live="polite"></ul>
-        <div class="export">
-          <label class="field inline compact">
-            <span class="label">PNG size</span>
-            <select id="pngSize">
+          <span class="divider" aria-hidden="true"></span>
+          <button type="button" id="copyPng" class="ghost">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="5.5" y="5.5" width="8" height="8" rx="2" />
+              <path d="M3 10.5V4a1.5 1.5 0 0 1 1.5-1.5H10" />
+            </svg>
+            <span id="copyLabel">Copy image</span>
+          </button>
+          <button type="button" id="downloadSvg">Download SVG</button>
+          <span class="select">
+            <select id="pngSize" aria-label="PNG size">
               <option value="512">512 px</option>
               <option value="1024" selected>1024 px</option>
               <option value="2048">2048 px</option>
               <option value="4096">4096 px</option>
             </select>
-          </label>
-          <button type="button" id="downloadPng" class="primary">Download PNG</button>
-          <button type="button" id="downloadSvg">Download SVG</button>
-          <button type="button" id="copyPng">Copy image</button>
+          </span>
+          <button type="button" id="downloadPng" class="primary">
+            <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 2.5v8m0 0L5 7.5m3 3l3-3M3 13.5h10" />
+            </svg>
+            Download PNG
+          </button>
         </div>
-        <p id="exportHint" class="hint center"></p>
-      </main>
+      </header>
+
+      <div class="workspace">
+        <aside class="rail rail-left" aria-label="Content and logo">
+          <section class="card" aria-labelledby="h-content">
+            <header class="card-head">
+              <span class="card-icon">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M7 9.2a3 3 0 0 0 4.2 0l2-2A3 3 0 0 0 9 3l-.6.6M9 6.8a3 3 0 0 0-4.2 0l-2 2A3 3 0 0 0 7 13l.6-.6" />
+                </svg>
+              </span>
+              <h2 id="h-content">Content</h2>
+            </header>
+            <div class="field">
+              <label class="label" for="text">Text or URL</label>
+              <textarea id="text" rows="2" spellcheck="false">https://christiandeckert.github.io/AppStore/index.html</textarea>
+            </div>
+            <div class="field">
+              <span class="label" id="l-ecl">Error correction</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="l-ecl" style="--cols: 4">
+                <label title="Low: recovers about 7% damage"><input type="radio" name="ecl" value="L" /><span>L 7%</span></label>
+                <label title="Medium: recovers about 15% damage"><input type="radio" name="ecl" value="M" /><span>M 15%</span></label>
+                <label title="Quartile: recovers about 25% damage"><input type="radio" name="ecl" value="Q" /><span>Q 25%</span></label>
+                <label title="High: recovers about 30% damage"><input type="radio" name="ecl" value="H" checked /><span>H 30%</span></label>
+              </div>
+            </div>
+            <div class="slider">
+              <div class="slider-head">
+                <label for="minVersion">Module density</label><output id="minVersionOut" for="minVersion"></output>
+              </div>
+              <input type="range" id="minVersion" min="1" max="40" value="15" />
+              <p class="hint" id="densityHint"></p>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-logo">
+            <header class="card-head">
+              <span class="card-icon">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M8 13.5C4.5 11 2.5 9 2.5 6.6A2.8 2.8 0 0 1 8 5.7a2.8 2.8 0 0 1 5.5.9C13.5 9 11.5 11 8 13.5z" />
+                </svg>
+              </span>
+              <h2 id="h-logo">Logo</h2>
+            </header>
+            <div class="tiles" role="radiogroup" aria-label="Logo source">
+              <label>
+                <input type="radio" name="kind" value="circle" />
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" /></svg>Circle</span>
+              </label>
+              <label>
+                <input type="radio" name="kind" value="ring" />
+                <span>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="3.2" />
+                  </svg>
+                  Ring
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="kind" value="heart" checked />
+                <span>
+                  <svg viewBox="-0.12 -0.14 1.24 1.24" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M.5 .95C.2 .72 0 .52 0 .3C0 .13 .13 .02 .28 .02C.38 .02 .46 .08 .5 .17C.54 .08 .62 .02 .72 .02C.87 .02 1 .13 1 .3C1 .52 .8 .72 .5 .95Z"
+                    />
+                  </svg>
+                  Heart
+                </span>
+              </label>
+              <label>
+                <input type="radio" name="kind" value="star" />
+                <span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path fill="currentColor" d="M10 2.4l2.3 5.3 5.8.5-4.4 3.8 1.3 5.6L10 14.7l-5 2.9 1.3-5.6-4.4-3.8 5.8-.5z" />
+                  </svg>
+                  Star
+                </span>
+              </label>
+              <label title="Text or emoji">
+                <input type="radio" name="kind" value="text" />
+                <span><b class="glyph" aria-hidden="true">Aa</b>Text</span>
+              </label>
+              <label title="Upload an image">
+                <input type="radio" name="kind" value="image" />
+                <span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+                    <rect x="2.5" y="4" width="15" height="12" rx="2.5" />
+                    <circle cx="7.2" cy="8.4" r="1.4" fill="currentColor" stroke="none" />
+                    <path d="M3.5 15l4.3-4.3 3 3 2.2-2.2 3.5 3.5" />
+                  </svg>
+                  Image
+                </span>
+              </label>
+            </div>
+
+            <div class="field" data-kinds="text">
+              <label class="label" for="logoText">Text or emoji</label>
+              <input id="logoText" type="text" value="A" maxlength="16" autocomplete="off" />
+            </div>
+
+            <div class="dropzone" id="dropzone" data-kinds="image">
+              <input id="logoFile" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" aria-label="Upload a logo" />
+              <img id="logoThumb" alt="" hidden />
+              <div class="dropzone-text">
+                <strong id="logoName">Drop a logo, paste it, or click to upload</strong>
+                <span>PNG with transparency or SVG works best</span>
+              </div>
+            </div>
+
+            <label class="color-field">
+              <input type="color" id="logoColor" value="#e0312b" />
+              <span class="color-name">Logo color</span>
+              <code id="logoColorOut"></code>
+            </label>
+            <label class="toggle" data-kinds="image">
+              <span>Use the logo color instead of the logo's own colors</span>
+              <input type="checkbox" class="switch" id="recolor" />
+            </label>
+            <label class="toggle" data-kinds="image">
+              <span>Treat white as transparent</span>
+              <input type="checkbox" class="switch" id="ignoreWhite" checked />
+            </label>
+
+            <div class="field">
+              <div class="segmented" role="radiogroup" aria-label="Logo style" style="--cols: 2">
+                <label><input type="radio" name="logoStyle" value="dots" /><span>Colored modules</span></label>
+                <label><input type="radio" name="logoStyle" value="fill" checked /><span>Solid fill</span></label>
+              </div>
+              <p class="hint" data-logo-styles="dots">Only the dark modules under the logo change color.</p>
+              <p class="hint" data-logo-styles="fill">
+                The logo area takes the logo color. Light modules keep a small dot where scanners read them.
+              </p>
+            </div>
+            <div class="slider" data-logo-styles="fill">
+              <div class="slider-head">
+                <label for="lightDotSize">Light dot size</label><output id="lightDotSizeOut" for="lightDotSize"></output>
+              </div>
+              <input type="range" id="lightDotSize" min="25" max="80" value="30" />
+            </div>
+            <div class="slider">
+              <div class="slider-head"><label for="scale">Logo size</label><output id="scaleOut" for="scale"></output></div>
+              <input type="range" id="scale" min="10" max="120" value="70" />
+            </div>
+            <div class="slider">
+              <div class="slider-head">
+                <label for="threshold">Edge coverage</label><output id="thresholdOut" for="threshold"></output>
+              </div>
+              <input type="range" id="threshold" min="5" max="100" value="100" />
+              <p class="hint">How much of a module the logo must cover to color it. Lower makes the shape bolder.</p>
+            </div>
+            <div class="slider">
+              <div class="slider-head"><span>Position</span><output id="positionOut"></output></div>
+              <div class="axis">
+                <label for="offsetX"><span aria-hidden="true">X</span><span class="sr-only">Horizontal position</span></label>
+                <input type="range" id="offsetX" min="-50" max="50" value="0" />
+              </div>
+              <div class="axis">
+                <label for="offsetY"><span aria-hidden="true">Y</span><span class="sr-only">Vertical position</span></label>
+                <input type="range" id="offsetY" min="-50" max="50" value="0" />
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <main class="stage">
+          <div class="stage-head">
+            <div class="stage-title">
+              <span>Preview</span>
+              <span
+                id="scan"
+                class="chip"
+                aria-live="polite"
+                title="Decoded with ZXing. Headroom is the share of error correction the decoder did not need."
+                >Checking…</span
+              >
+            </div>
+            <label class="float-toggle">
+              <span>Logo outline</span>
+              <input type="checkbox" class="switch" id="overlay" />
+            </label>
+          </div>
+          <div class="preview-wrap" id="previewWrap">
+            <div class="preview-card" id="previewCard">
+              <canvas id="preview" role="img" aria-label="QR code preview"></canvas>
+            </div>
+          </div>
+          <p id="meta" class="meta"></p>
+          <ul id="messages" class="messages" aria-live="polite"></ul>
+          <p id="exportHint" class="hint center"></p>
+          <div class="support">
+            <a href="https://www.buymeacoffee.com/christiandeckert" target="_blank" rel="noopener"
+              ><img
+                src="/src/assets/buy-me-a-coffee.png"
+                alt="Buy Me a Coffee"
+                style="height: 60px !important; width: 217px !important"
+            /></a>
+          </div>
+        </main>
+
+        <aside class="rail rail-right" aria-label="Subtitle, modules and scannability">
+          <section class="card" aria-labelledby="h-subtitle">
+            <header class="card-head">
+              <span class="card-icon">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5V3h10v1.5M8 3v10M6 13h4" /></svg>
+              </span>
+              <h2 id="h-subtitle">Subtitle</h2>
+            </header>
+            <div class="field">
+              <label class="label" for="subtitle">Text below the code <span class="optional">optional</span></label>
+              <input id="subtitle" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Scan to visit our site" value="My Homepage" />
+            </div>
+            <div class="subtitle-options" id="subtitleOptions">
+              <div class="slider">
+                <div class="slider-head">
+                  <label for="subtitleSize">Size</label><output id="subtitleSizeOut" for="subtitleSize"></output>
+                </div>
+                <input type="range" id="subtitleSize" min="4" max="16" value="10" />
+              </div>
+              <label class="color-field">
+                <input type="color" id="subtitleColor" value="#000000" />
+                <span class="color-name">Color</span>
+                <code id="subtitleColorOut"></code>
+              </label>
+              <div class="segmented" role="radiogroup" aria-label="Subtitle weight" style="--cols: 3">
+                <label><input type="radio" name="subtitleWeight" value="400" /><span class="w-400">Regular</span></label>
+                <label><input type="radio" name="subtitleWeight" value="600" checked /><span>Semibold</span></label>
+                <label><input type="radio" name="subtitleWeight" value="800" /><span class="w-700">Bold</span></label>
+              </div>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-modules">
+            <header class="card-head">
+              <span class="card-icon">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1.2" />
+                  <rect x="9" y="2.5" width="4.5" height="4.5" rx="1.2" />
+                  <rect x="2.5" y="9" width="4.5" height="4.5" rx="1.2" />
+                  <circle cx="11.25" cy="11.25" r="1.6" />
+                </svg>
+              </span>
+              <h2 id="h-modules">Modules</h2>
+            </header>
+            <div class="color-pair">
+              <label class="color-field stacked">
+                <input type="color" id="darkColor" value="#000000" />
+                <span class="color-text"><span class="color-name">Modules</span><code id="darkColorOut"></code></span>
+              </label>
+              <label class="color-field stacked">
+                <input type="color" id="lightColor" value="#ffffff" />
+                <span class="color-text"><span class="color-name">Background</span><code id="lightColorOut"></code></span>
+              </label>
+            </div>
+            <div class="field">
+              <span class="label" id="l-shape">Shape</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="l-shape" style="--cols: 3">
+                <label><input type="radio" name="moduleShape" value="square" /><span>Square</span></label>
+                <label><input type="radio" name="moduleShape" value="rounded" /><span>Rounded</span></label>
+                <label><input type="radio" name="moduleShape" value="dot" checked /><span>Dot</span></label>
+              </div>
+            </div>
+            <div class="slider">
+              <div class="slider-head">
+                <label for="moduleSize">Module size</label><output id="moduleSizeOut" for="moduleSize"></output>
+              </div>
+              <input type="range" id="moduleSize" min="40" max="100" value="90" />
+            </div>
+            <div class="slider" data-logo-styles="dots">
+              <div class="slider-head">
+                <label for="logoModuleSize">Size under logo</label><output id="logoModuleSizeOut" for="logoModuleSize"></output>
+              </div>
+              <input type="range" id="logoModuleSize" min="40" max="100" value="90" />
+            </div>
+            <div class="slider" data-logo-styles="dots">
+              <div class="slider-head">
+                <label for="tint">Tint background under logo</label><output id="tintOut" for="tint"></output>
+              </div>
+              <input type="range" id="tint" min="0" max="60" value="0" />
+            </div>
+            <div class="field">
+              <label class="toggle">
+                <span>Corner markers in module color</span>
+                <input type="checkbox" class="switch" id="protectFinders" checked />
+              </label>
+              <fieldset class="segmented" id="finderShapeField" aria-label="Corner marker shape" style="--cols: 3">
+                <label><input type="radio" name="finderShape" value="square" /><span>Square</span></label>
+                <label><input type="radio" name="finderShape" value="rounded" checked /><span>Rounded</span></label>
+                <label><input type="radio" name="finderShape" value="dot" /><span>Circle</span></label>
+              </fieldset>
+            </div>
+            <div class="slider">
+              <div class="slider-head"><label for="margin">Quiet zone</label><output id="marginOut" for="margin"></output></div>
+              <input type="range" id="margin" min="0" max="8" value="4" />
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="h-scan">
+            <header class="card-head">
+              <span class="card-icon">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M2.5 5.5v-2a1 1 0 0 1 1-1h2M10.5 2.5h2a1 1 0 0 1 1 1v2M13.5 10.5v2a1 1 0 0 1-1 1h-2M5.5 13.5h-2a1 1 0 0 1-1-1v-2M5 8h6" />
+                </svg>
+              </span>
+              <h2 id="h-scan">Scannability</h2>
+            </header>
+            <label class="toggle">
+              <span>Darken logo colors too light to scan</span>
+              <input type="checkbox" class="switch" id="keepContrast" checked />
+            </label>
+            <div class="slider">
+              <div class="slider-head">
+                <label for="minContrast">Minimum contrast</label><output id="minContrastOut" for="minContrast"></output>
+              </div>
+              <input type="range" id="minContrast" min="15" max="70" value="30" />
+              <p class="hint">Applies to logo colors and tints. Module and background colors stay as you pick them.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
